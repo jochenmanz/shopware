@@ -53,6 +53,7 @@ use Shopware\Core\System\Currency\CurrencyEntity;
 use Shopware\Core\Test\Stub\DataAbstractionLayer\StaticDefinitionInstanceRegistry;
 use Shopware\Tests\Integration\Core\Framework\DataAbstractionLayer\fixture\AttributeEntityAgg;
 use Shopware\Tests\Unit\Core\Framework\DataAbstractionLayer\_fixtures\CascadingManyToOneEntity;
+use Shopware\Tests\Unit\Core\Framework\DataAbstractionLayer\Validation\Fixtures\Aggregate\DefinitionWithoutParentStub;
 use Shopware\Tests\Unit\Core\Framework\DataAbstractionLayer\Validation\Fixtures\DefinitionStub;
 use Shopware\Tests\Unit\Core\Framework\DataAbstractionLayer\Validation\Fixtures\DefinitionWithInheritedAssociationsStub;
 use Shopware\Tests\Unit\Core\Framework\DataAbstractionLayer\Validation\Fixtures\DefinitionWithInheritedFlagWithoutInheritanceStub;
@@ -464,6 +465,18 @@ class DefinitionValidatorTest extends TestCase
             'Remove cascade delete in definition ' . CascadingManyToOneEntity::class . ' association: currency. Many to one association should not have a cascade delete',
             $violations[CascadingManyToOneEntity::class]
         );
+    }
+
+    public function testNoticesAreOnlyReportedOnRequest(): void
+    {
+        $definition = new DefinitionWithoutParentStub();
+        $notice = 'Missing parent definition in aggregate definition ' . DefinitionWithoutParentStub::class;
+
+        $violations = $this->createValidatorWithTable($definition, ['id'])->validate();
+        static::assertNotContains($notice, $violations[DefinitionWithoutParentStub::class] ?? []);
+
+        $violations = $this->createValidatorWithTable($definition, ['id'])->validate([], true);
+        static::assertContains($notice, $violations[DefinitionWithoutParentStub::class] ?? []);
     }
 
     public function testMessagesNameAttributeEntitiesByTheirEntityClass(): void
