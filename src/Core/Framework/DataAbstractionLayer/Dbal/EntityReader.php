@@ -1013,7 +1013,7 @@ class EntityReader implements EntityReaderInterface
         }
 
         $limitQuery = null;
-        if ($fieldCriteria->getLimit() !== null) {
+        if ($fieldCriteria->getLimit() !== null || $fieldCriteria->getOffset() !== null) {
             $limitQuery = $this->buildManyToManyLimitQuery(clone $query, $root, $localColumn, $referenceColumn, $parts);
         }
 
@@ -1043,10 +1043,12 @@ class EntityReader implements EntityReaderInterface
                     array_values($params),
                     'counter_table.#source_column# = #table#.#source_column# AND
                      counter_table.#reference_column# = #table#.#reference_column# AND
+                     counter_table.id_count > :offset AND
                      counter_table.id_count <= :limit'
                 )
             );
-            $query->setParameter('limit', $fieldCriteria->getLimit());
+            $query->setParameter('limit', (int) $fieldCriteria->getOffset() + (int) $fieldCriteria->getLimit());
+            $query->setParameter('offset', (int) $fieldCriteria->getOffset());
         }
 
         $mapping = $query->executeQuery()->fetchAllKeyValue();
