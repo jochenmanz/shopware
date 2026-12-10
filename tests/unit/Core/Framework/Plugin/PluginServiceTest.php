@@ -169,6 +169,32 @@ class PluginServiceTest extends TestCase
         static::assertSame([], $pluginRepo->upserts);
     }
 
+    public function testRefreshPluginsDoesNotDeletePluginsWithDiscoveryErrors(): void
+    {
+        $package = $this->getComposerPackage();
+        $package->setAutoload([]);
+
+        $pluginFinder = static::createStub(PluginFinder::class);
+        $pluginFinder->method('findPlugins')->willReturn([
+            $this->getPluginFromFileSystemStruct($package),
+        ]);
+
+        $plugin = (new PluginEntity())->assign([
+            'id' => 'foo',
+            'baseClass' => 'foo',
+        ]);
+        $pluginRepo = new StaticEntityRepository([new PluginCollection([$plugin])]);
+
+        $errors = $this->getPluginService($pluginRepo, $pluginFinder)->refreshPlugins(
+            Context::createDefaultContext(),
+            static::createStub(IOInterface::class)
+        );
+
+        static::assertCount(1, $errors);
+        static::assertInstanceOf(PluginComposerJsonInvalidException::class, $errors->first());
+        static::assertSame([], $pluginRepo->deletes);
+    }
+
     public function testRefreshPluginsKeepsCurrentVersionAndSetsUpgradeVersionForAnInstalledPlugin(): void
     {
         $pluginFinder = static::createStub(PluginFinder::class);
