@@ -86,6 +86,19 @@ class ProductEntityTest extends TestCase
         static::assertEquals($deliveryDate->getEarliest()->modify('+3 day'), $restockDate->getEarliest());
     }
 
+    public function testRestockDeliveryDateWithoutRestockTime(): void
+    {
+        $product = new ProductEntity();
+
+        static::assertNull($product->getRestockTime());
+
+        $deliveryDate = $product->getDeliveryDate();
+        $restockDate = $product->getRestockDeliveryDate();
+
+        static::assertSame($deliveryDate->getEarliest()->format('Y-m-d'), $restockDate->getEarliest()->format('Y-m-d'));
+        static::assertSame($deliveryDate->getLatest()->format('Y-m-d'), $restockDate->getLatest()->format('Y-m-d'));
+    }
+
     public function testIsReleasedWithoutAReleaseDate(): void
     {
         static::assertTrue((new ProductEntity())->isReleased());

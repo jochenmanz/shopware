@@ -24,6 +24,12 @@ Sanitized HTML may contain escaped `&lt;` and `&gt;` again, so don't decode it b
 
 ## Core
 
+### Restock delivery date without a restock time no longer throws
+
+`ProductEntity::getRestockDeliveryDate()` built a `DateInterval` from a null restock time, which threw a `DateMalformedIntervalStringException`.
+It returns the normal delivery date when no restock time is set.
+No adaptation is needed.
+
 ### Guest customers get their own HTTP cache hash
 
 With `CACHE_REWORK`, guest customers and registered customers of the same customer group shared one `sw-cache-hash`, so cached ESI fragments such as the account menu could show the wrong session state.
