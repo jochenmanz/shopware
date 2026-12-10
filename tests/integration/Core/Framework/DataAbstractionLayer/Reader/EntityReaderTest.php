@@ -43,6 +43,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsAnyFilter;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\NotEqualsFilter;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\OrFilter;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Query\ScoreQuery;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Sorting\FieldSorting;
 use Shopware\Core\Framework\Log\Package;
 use Shopware\Core\Framework\Test\DataAbstractionLayer\Field\DataAbstractionLayerFieldTestBehaviour;
@@ -2434,6 +2435,43 @@ class EntityReaderTest extends TestCase
 
         static::assertSame(['X', 'E', 'D'], array_values($product1->getCategories()->map(static fn (CategoryEntity $e) => $e->getName())));
         static::assertSame(['Z', 'M', 'L'], array_values($product2->getCategories()->map(static fn (CategoryEntity $e) => $e->getName())));
+    }
+
+    public function testLoadManyToManyWithScoreQuery(): void
+    {
+        $id = Uuid::randomHex();
+        $context = Context::createDefaultContext();
+
+        $this->productRepository->upsert([[
+            'id' => $id,
+            'productNumber' => Uuid::randomHex(),
+            'stock' => 1,
+            'price' => [['currencyId' => Defaults::CURRENCY, 'gross' => 10, 'net' => 9, 'linked' => false]],
+            'manufacturer' => ['name' => 'test'],
+            'name' => 'test',
+            'tax' => ['taxRate' => 13, 'name' => 'green'],
+            'categories' => [
+                ['name' => 'A'],
+                ['name' => 'B'],
+                ['name' => 'X'],
+                ['name' => 'E'],
+                ['name' => 'D'],
+            ],
+        ]], $context);
+
+        $criteria = new Criteria([$id]);
+        $criteria->getAssociation('categories')
+            ->setLimit(3)
+            ->addQuery(new ScoreQuery(new EqualsFilter('name', 'A'), 1));
+
+        $product = $this->productRepository->search($criteria, $context)->getEntities()->get($id);
+        static::assertInstanceOf(ProductEntity::class, $product);
+        static::assertNotNull($product->getCategories());
+
+        static::assertSame(
+            ['A'],
+            array_values($product->getCategories()->map(static fn (CategoryEntity $e) => $e->getName()))
+        );
     }
 
     public function testLoadInheritedManyToManySupportsSortingAndPagination(): void
