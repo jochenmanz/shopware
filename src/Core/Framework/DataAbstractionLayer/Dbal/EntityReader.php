@@ -1005,8 +1005,32 @@ class EntityReader implements EntityReaderInterface
             $query->setParameter('localIds', Uuid::fromHexToBytesList($collection->getIds()), ArrayParameterType::BINARY);
         }
 
+        $scoreExpression = null;
+        if ($query->hasState(Criteria::SCORE_FIELD)) {
+            foreach ($query->getSelectParts() as $select) {
+                if (!str_ends_with($select, ' as ' . Criteria::SCORE_FIELD)) {
+                    continue;
+                }
+
+                $scoreExpression = substr($select, 0, -\strlen(' as ' . Criteria::SCORE_FIELD));
+
+                break;
+            }
+
+            \assert($scoreExpression !== null, 'A query with the _score state must select the _score expression.');
+        }
+
         $orderBy = '';
         $parts = $query->getOrderByParts();
+        if ($scoreExpression !== null) {
+            // The score is an aggregate over the joined rows of a parent. It cannot be nested in the
+            // GROUP_CONCAT ordering, and it does not order the children of one parent, so it is dropped there.
+            $parts = array_values(array_filter(
+                $parts,
+                static fn (string $part): bool => !str_contains($part, Criteria::SCORE_FIELD)
+            ));
+        }
+
         if ($parts !== []) {
             $orderBy = ' ORDER BY ' . implode(', ', $parts);
             $query->resetOrderBy();
@@ -1014,7 +1038,7 @@ class EntityReader implements EntityReaderInterface
 
         $limitQuery = null;
         if ($fieldCriteria->getLimit() !== null) {
-            $limitQuery = $this->buildManyToManyLimitQuery(clone $query, $root, $localColumn, $referenceColumn, $parts);
+            $limitQuery = $this->buildManyToManyLimitQuery(clone $query, $root, $localColumn, $referenceColumn, $parts, $scoreExpression);
         }
 
         // order by is handled in group_concat
@@ -1025,6 +1049,11 @@ class EntityReader implements EntityReaderInterface
             'LOWER(HEX(' . $root . '.' . $localColumn . ')) as `key`',
             'GROUP_CONCAT(LOWER(HEX(' . $root . '.' . $referenceColumn . ')) ' . $orderBy . ') as `value`',
         );
+
+        if ($scoreExpression !== null) {
+            // The having condition of the criteria references the _score alias, which the select above replaced.
+            $query->addSelect($scoreExpression . ' as ' . Criteria::SCORE_FIELD);
+        }
 
         $query->addGroupBy($root . '.' . $localColumn);
 
@@ -1297,7 +1326,8 @@ class EntityReader implements EntityReaderInterface
         string $table,
         string $sourceColumn,
         string $referenceColumn,
-        array $orderByParts
+        array $orderByParts,
+        ?string $scoreExpression = null
     ): QueryBuilder {
         $sourceAccessor = $table . '.' . $sourceColumn;
         $referenceAccessor = $table . '.' . $referenceColumn;
@@ -1309,6 +1339,11 @@ class EntityReader implements EntityReaderInterface
             $referenceAccessor,
             $sourceAccessor,
         );
+
+        if ($scoreExpression !== null) {
+            // The having condition of the criteria references the _score alias, which the select above replaced.
+            $query->addSelect($scoreExpression . ' as ' . Criteria::SCORE_FIELD);
+        }
 
         $limitQuery = new QueryBuilder($this->connection);
         $limitQuery->select(

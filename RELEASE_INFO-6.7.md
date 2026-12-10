@@ -24,6 +24,13 @@ Sanitized HTML may contain escaped `&lt;` and `&gt;` again, so don't decode it b
 
 ## Core
 
+### Many-to-many association reads with a score query no longer fail
+
+Loading a restricted many-to-many association (limit, offset, sorting or filter) together with a term or score query failed with an SQL error, because the generated `_score` alias was dropped from the select list while the having condition and the sorting still referenced it.
+The score expression is kept in the query again.
+The score no longer orders the children of one parent, where a per-parent aggregate has no meaning.
+No adaptation is needed.
+
 ### Guest customers get their own HTTP cache hash
 
 With `CACHE_REWORK`, guest customers and registered customers of the same customer group shared one `sw-cache-hash`, so cached ESI fragments such as the account menu could show the wrong session state.
