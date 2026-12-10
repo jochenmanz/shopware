@@ -798,6 +798,8 @@ class ApiController extends AbstractController
                 return $responseFactory->createRedirectResponse($definition, $entityId, $request, $context);
             }
 
+            $repository = $this->definitionRegistry->getRepository($definition->getEntityName());
+
             $criteria = new Criteria($entityIds);
             $entities = $repository->search($criteria, $context);
             $entity = $entities->getEntities()->first();
