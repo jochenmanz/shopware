@@ -467,6 +467,12 @@ class RequestCriteriaBuilder
 
         $limit = $criteria->getLimit() ?? 0;
 
+        if ($limit > 0 && $page - 1 > intdiv(PHP_INT_MAX, $limit)) {
+            $searchRequestException->add(new InvalidPageQueryException($page), '/page');
+
+            return;
+        }
+
         $offset = $limit * ($page - 1);
         $criteria->setOffset($offset);
     }

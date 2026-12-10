@@ -1082,6 +1082,12 @@ class RequestCriteriaBuilderTest extends TestCase
             '/page',
         ];
 
+        yield 'page overflows the offset range' => [
+            ['page' => PHP_INT_MAX, 'limit' => 500],
+            new InvalidPageQueryException(PHP_INT_MAX),
+            '/page',
+        ];
+
         yield 'page is string' => [
             ['page' => 'foo', 'limit' => 10],
             new InvalidPageQueryException('foo'),
