@@ -24,6 +24,12 @@ Sanitized HTML may contain escaped `&lt;` and `&gt;` again, so don't decode it b
 
 ## Core
 
+### An overflowing page number is rejected instead of crashing
+
+An extreme `page` value overflowed the offset calculation and ended in a `TypeError` (HTTP 500).
+The page is rejected with the usual invalid-page error now.
+No adaptation is needed.
+
 ### Guest customers get their own HTTP cache hash
 
 With `CACHE_REWORK`, guest customers and registered customers of the same customer group shared one `sw-cache-hash`, so cached ESI fragments such as the account menu could show the wrong session state.
