@@ -24,6 +24,12 @@ Sanitized HTML may contain escaped `&lt;` and `&gt;` again, so don't decode it b
 
 ## Core
 
+### Association pagination honors the offset for many-to-many associations
+
+Paginated many-to-many association loads ignored the offset, so `setOffset()` on such an association returned the first page again.
+The reader now applies the offset the same way it already did for one-to-many associations.
+No adaptation is needed.
+
 ### Guest customers get their own HTTP cache hash
 
 With `CACHE_REWORK`, guest customers and registered customers of the same customer group shared one `sw-cache-hash`, so cached ESI fragments such as the account menu could show the wrong session state.
