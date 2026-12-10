@@ -316,6 +316,40 @@ class ApiControllerCreateTest extends TestCase
         static::assertSame($data['id'], $responseData['data'][0]['id']);
     }
 
+    public function testManyToOneInsertWithResponse(): void
+    {
+        $id = Uuid::randomHex();
+
+        $data = [
+            'id' => $id,
+            'productNumber' => Uuid::randomHex(),
+            'stock' => 1,
+            'name' => $id,
+            'tax' => ['name' => 'test', 'taxRate' => 10],
+            'manufacturer' => ['name' => 'test'],
+            'price' => [['currencyId' => Defaults::CURRENCY, 'gross' => 50, 'net' => 25, 'linked' => false]],
+        ];
+
+        $this->getBrowser()->jsonRequest('POST', '/api/product', $data);
+        static::assertSame(Response::HTTP_NO_CONTENT, $this->getBrowser()->getResponse()->getStatusCode());
+
+        $manufacturer = Uuid::randomHex();
+        $manufacturerData = [
+            'id' => $manufacturer,
+            'name' => 'Manufacturer - response',
+            'link' => 'https://www.shopware.com',
+        ];
+
+        $this->getBrowser()->jsonRequest('POST', '/api/product/' . $id . '/manufacturer?_response=1', $manufacturerData);
+        $response = $this->getBrowser()->getResponse();
+        static::assertSame(Response::HTTP_OK, $response->getStatusCode(), (string) $response->getContent());
+
+        $responseData = json_decode((string) $response->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+        static::assertSame($manufacturer, $responseData['data']['id']);
+        static::assertSame('product_manufacturer', $responseData['data']['type']);
+        static::assertSame($manufacturerData['name'], $responseData['data']['attributes']['name']);
+    }
+
     public function testManyToOneInsertWithoutPermission(): void
     {
         $id = Uuid::randomHex();

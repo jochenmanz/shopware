@@ -24,6 +24,12 @@ Sanitized HTML may contain escaped `&lt;` and `&gt;` again, so don't decode it b
 
 ## Core
 
+### Association writes with `_response` return the written entity
+
+`POST` and `PATCH` on a to-one association with `?_response=1` returned a 500, because the response was loaded from the parent repository with the child's ids.
+The endpoint now returns the written child entity, like the one-to-many and many-to-many association writes already did.
+No adaptation is needed.
+
 ### Guest customers get their own HTTP cache hash
 
 With `CACHE_REWORK`, guest customers and registered customers of the same customer group shared one `sw-cache-hash`, so cached ESI fragments such as the account menu could show the wrong session state.
