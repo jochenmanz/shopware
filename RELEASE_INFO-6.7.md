@@ -24,6 +24,12 @@ Sanitized HTML may contain escaped `&lt;` and `&gt;` again, so don't decode it b
 
 ## Core
 
+### Stored cart permissions survive a customer switch
+
+Switching the customer in the order editor reset the permissions stored on the cart context when the request sent none, because the check for already stored permissions never matched.
+Stored permissions are kept now.
+No adaptation is needed.
+
 ### Guest customers get their own HTTP cache hash
 
 With `CACHE_REWORK`, guest customers and registered customers of the same customer group shared one `sw-cache-hash`, so cached ESI fragments such as the account menu could show the wrong session state.
