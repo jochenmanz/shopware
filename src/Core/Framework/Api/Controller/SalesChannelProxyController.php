@@ -467,7 +467,7 @@ class SalesChannelProxyController extends AbstractController
         /** @var array<mixed>|null $requestPermissions */
         $requestPermissions = $request->request->all()[SalesChannelContextService::PERMISSIONS] ?? null;
 
-        if (\in_array(SalesChannelContextService::PERMISSIONS, $payload, true) && !$requestPermissions) {
+        if (\array_key_exists(SalesChannelContextService::PERMISSIONS, $payload) && !$requestPermissions) {
             return;
         }
 

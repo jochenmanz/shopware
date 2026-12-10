@@ -408,6 +408,36 @@ class SalesChannelProxyControllerTest extends TestCase
         static::assertEquals(\array_fill_keys($permissions, true), $payload['permissions']);
     }
 
+    public function testSwitchCustomerKeepsStoredPermissions(): void
+    {
+        $salesChannel = $this->createSalesChannel();
+        static::assertIsString($salesChannel['id']);
+
+        $salesChannelContextFactory = static::getContainer()->get(SalesChannelContextFactory::class);
+        $salesChannelContext = $salesChannelContextFactory->create(Uuid::randomHex(), TestDefaults::SALES_CHANNEL);
+        $customerId = $this->createCustomer($salesChannelContext, 'info@example.com');
+
+        $browser = $this->createCart($salesChannel['id']);
+
+        $browser->request('PATCH', $this->getRootProxyUrl('/switch-customer'), [
+            'salesChannelId' => $salesChannel['id'],
+            'customerId' => $customerId,
+            'permissions' => ['skipPromotion'],
+        ]);
+
+        $contextToken = $browser->getServerParameter($this->getContextTokenHeaderName());
+        static::assertIsString($contextToken);
+
+        $browser->request('PATCH', $this->getRootProxyUrl('/switch-customer'), [
+            'salesChannelId' => $salesChannel['id'],
+            'customerId' => $customerId,
+        ]);
+
+        $payload = $this->contextPersister->load($contextToken, $salesChannel['id']);
+        static::assertArrayHasKey('permissions', $payload);
+        static::assertSame(['skipPromotion' => true], $payload['permissions']);
+    }
+
     public function testModifyShippingCostsWithoutChannelId(): void
     {
         $this->getBrowser()->request('PATCH', $this->getRootProxyUrl('/modify-shipping-costs'), [
