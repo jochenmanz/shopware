@@ -48,6 +48,7 @@ use Shopware\Core\Content\ImportExport\Service\ImportExportService;
 use Shopware\Core\Content\ImportExport\Strategy\Import\BatchImportStrategy;
 use Shopware\Core\Content\ImportExport\Strategy\Import\ImportStrategyService;
 use Shopware\Core\Content\ImportExport\Struct\Config;
+use Shopware\Core\Content\ImportExport\Event\ImportExportBeforeImportRowEvent;
 use Shopware\Core\Content\ImportExport\Struct\Progress;
 use Shopware\Core\Content\MailTemplate\Service\Event\MailSentEvent;
 use Shopware\Core\Content\Media\MediaDefinition;
@@ -1119,6 +1120,51 @@ SWTEST;1;' . $productName . ';9.35;10;0c17372fe6aa46059a97fc28b40f46c4;7;7%%;%s'
             ['id' => Uuid::fromHexToBytes($clonedProductProfile->getId())]
         );
         $connection->beginTransaction();
+    }
+
+    public function testDryRunImportRollsBackTransactionOnException(): void
+    {
+        $connection = static::getContainer()->get(Connection::class);
+
+        $connection->rollBack();
+
+        $dispatcher = static::getContainer()->get('event_dispatcher');
+        $listener = static function (ImportExportBeforeImportRowEvent $event): void {
+            throw new \RuntimeException('import listener failed');
+        };
+        $dispatcher->addListener(ImportExportBeforeImportRowEvent::class, $listener);
+
+        $clonedProductProfile = $this->cloneDefaultProfile(ProductDefinition::ENTITY_NAME);
+
+        try {
+            $this->expectException(\RuntimeException::class);
+            $this->expectExceptionMessage('import listener failed');
+
+            $this->import(
+                Context::createDefaultContext(),
+                ProductDefinition::ENTITY_NAME,
+                '/fixtures/products.csv',
+                'products.csv',
+                $clonedProductProfile->getId(),
+                true
+            );
+        } finally {
+            $dispatcher->removeListener(ImportExportBeforeImportRowEvent::class, $listener);
+
+            $connection->executeStatement('DELETE FROM `import_export_log`');
+            $connection->executeStatement('DELETE FROM `import_export_file`');
+            $connection->executeStatement(
+                'DELETE FROM `import_export_profile` WHERE `id` = :id',
+                ['id' => Uuid::fromHexToBytes($clonedProductProfile->getId())]
+            );
+
+            static::assertSame(
+                0,
+                $connection->getTransactionNestingLevel(),
+                'The dry run transaction must be rolled back when the import throws'
+            );
+            $connection->beginTransaction();
+        }
     }
 
     public function testProductWithListPrice(): void

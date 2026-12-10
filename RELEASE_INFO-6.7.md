@@ -24,6 +24,12 @@ Sanitized HTML may contain escaped `&lt;` and `&gt;` again, so don't decode it b
 
 ## Core
 
+### A failed dry-run import no longer leaves a database transaction open
+
+When an import in dry-run mode threw, the transaction and the write-failure listener stayed open on the connection, so later imports in the same worker joined the stale transaction.
+Both are cleaned up now.
+No adaptation is needed.
+
 ### Guest customers get their own HTTP cache hash
 
 With `CACHE_REWORK`, guest customers and registered customers of the same customer group shared one `sw-cache-hash`, so cached ESI fragments such as the account menu could show the wrong session state.
