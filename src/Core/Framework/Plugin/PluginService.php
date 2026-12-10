@@ -58,6 +58,7 @@ class PluginService implements ResetInterface
         $installedPlugins = $this->getPlugins(new Criteria(), $shopwareContext);
 
         $plugins = [];
+        $failedPluginClasses = [];
         foreach ($pluginsFromFileSystem as $pluginFromFileSystem) {
             $baseClass = $pluginFromFileSystem->getBaseClass();
             $pluginPath = $pluginFromFileSystem->getPath();
@@ -69,6 +70,7 @@ class PluginService implements ResetInterface
                     $pluginPath . '/composer.json',
                     ['Neither a PSR-4 nor PSR-0 autoload information is given.']
                 ));
+                $failedPluginClasses[] = $baseClass;
 
                 continue;
             }
@@ -134,6 +136,15 @@ class PluginService implements ResetInterface
                     }
                 }
             });
+        }
+
+        // don't delete plugins which are still in the filesystem but could not be loaded
+        foreach ($failedPluginClasses as $failedPluginClass) {
+            $failedPlugin = $installedPlugins->filterByProperty('baseClass', $failedPluginClass)->first();
+
+            if ($failedPlugin !== null) {
+                $installedPlugins->remove($failedPlugin->getId());
+            }
         }
 
         // delete plugins, which are in storage but not in filesystem anymore

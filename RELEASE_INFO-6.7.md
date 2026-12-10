@@ -24,6 +24,12 @@ Sanitized HTML may contain escaped `&lt;` and `&gt;` again, so don't decode it b
 
 ## Core
 
+### A plugin with discovery errors keeps its database entry
+
+When plugin discovery reported an error for a plugin that is still on disk, for example a broken autoload, its database entry was deleted on the next refresh.
+The entry is kept now.
+No adaptation is needed.
+
 ### Guest customers get their own HTTP cache hash
 
 With `CACHE_REWORK`, guest customers and registered customers of the same customer group shared one `sw-cache-hash`, so cached ESI fragments such as the account menu could show the wrong session state.
