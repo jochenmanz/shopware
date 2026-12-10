@@ -31,6 +31,8 @@ use Shopware\Core\System\SalesChannel\SuccessResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Validator\Constraints\EqualTo;
+use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Component\Validator\Constraints\Type;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 #[Package('checkout')]
@@ -131,6 +133,8 @@ class ResetPasswordRoute extends AbstractResetPasswordRoute
     private function validateResetPassword(DataBag $data, SalesChannelContext $context): void
     {
         $definition = new DataValidationDefinition('customer.password.update');
+
+        $definition->add('hash', new NotBlank(), new Type('string'));
 
         $passwordDefinition = $this->passwordValidationFactory->update($context);
         $definition->add('newPassword', new EqualTo(propertyPath: 'newPasswordConfirm'), ...$passwordDefinition->getProperty('password'));
