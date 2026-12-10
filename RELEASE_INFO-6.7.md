@@ -24,6 +24,12 @@ Sanitized HTML may contain escaped `&lt;` and `&gt;` again, so don't decode it b
 
 ## Core
 
+### `dal:validate` checks foreign-key delete behaviour again
+
+The check compared the association's reference field with DBAL column-name objects, so it never matched a foreign key and never reported a wrong `ON DELETE` action.
+The columns are compared by name now.
+No adaptation is needed.
+
 ### Guest customers get their own HTTP cache hash
 
 With `CACHE_REWORK`, guest customers and registered customers of the same customer group shared one `sw-cache-hash`, so cached ESI fragments such as the account menu could show the wrong session state.
