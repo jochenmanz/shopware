@@ -53,6 +53,12 @@ class DataAbstractionLayerValidateCommand extends Command
             InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY,
             'Foreign key constraint name that is tolerated to reference a non-standard key (repeatable)'
         );
+        $this->addOption(
+            'notices',
+            null,
+            InputOption::VALUE_NONE,
+            'Also report notices, e.g. a missing parent definition in an aggregate definition'
+        );
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -78,7 +84,7 @@ class DataAbstractionLayerValidateCommand extends Command
             $io->title('Data Abstraction Layer Validation');
         }
 
-        $errors = $this->validator->validate($input->getOption('tolerate-foreign-key'));
+        $errors = $this->validator->validate($input->getOption('tolerate-foreign-key'), (bool) $input->getOption('notices'));
 
         // Filter errors by namespaces if provided
         if ($namespaces !== []) {

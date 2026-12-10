@@ -171,12 +171,14 @@ class DefinitionValidator
     /**
      * @param list<string> $toleratedNonStandardForeignKeys Foreign key constraint names that are knowingly
      *                                                      tolerated to reference a non-standard key
+     * @param bool $includeNotices also report notices, e.g. a missing parent definition in an aggregate definition
      *
      * @return array<string, list<string>>
      */
-    public function validate(array $toleratedNonStandardForeignKeys = []): array
+    public function validate(array $toleratedNonStandardForeignKeys = [], bool $includeNotices = false): array
     {
         $violations = [];
+        $notices = [];
 
         $schema = $this->connection->createSchemaManager()->introspectSchema();
 
@@ -231,7 +233,6 @@ class DefinitionValidator
                 );
             }
 
-            // @phpstan-ignore variable.implicitArray (The `notices` were accidentally omitted during a refactor of the class, we should add them back later to the output)
             $notices[$definitionClass] = $this->validateDataFieldNotPrefixedByEntityName($definition);
             $notices[$definitionClass] = array_merge_recursive(
                 $notices[$definitionClass],
@@ -255,6 +256,12 @@ class DefinitionValidator
         $violations = array_merge_recursive($violations, $this->findNotRegisteredTables($schema->getTables()));
 
         $violations = array_merge_recursive($violations, $this->validateForeignKeysReferenceUniqueKey($schema, $toleratedNonStandardForeignKeys));
+
+        if ($includeNotices) {
+            foreach ($notices as $definitionClass => $definitionNotices) {
+                $violations[$definitionClass] = array_merge($violations[$definitionClass] ?? [], $definitionNotices);
+            }
+        }
 
         return array_filter($violations);
     }

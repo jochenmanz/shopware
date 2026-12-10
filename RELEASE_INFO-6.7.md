@@ -24,6 +24,12 @@ Sanitized HTML may contain escaped `&lt;` and `&gt;` again, so don't decode it b
 
 ## Core
 
+### `dal:validate` can report notices
+
+Notices such as a missing parent definition in an aggregate definition, or a field prefixed by its entity name, were computed but never returned.
+`bin/console dal:validate --notices` reports them now.
+They are not part of the default output, because the current core schema already produces more than 20 such notices.
+
 ### Guest customers get their own HTTP cache hash
 
 With `CACHE_REWORK`, guest customers and registered customers of the same customer group shared one `sw-cache-hash`, so cached ESI fragments such as the account menu could show the wrong session state.
