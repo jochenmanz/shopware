@@ -71,6 +71,26 @@ class ResetPasswordRouteTest extends TestCase
         static::assertSame('CHECKOUT__CUSTOMER_RECOVERY_HASH_EXPIRED', $response['errors'][0]['code']);
     }
 
+    public function testMissingHashIsAValidationError(): void
+    {
+        $this->browser
+            ->request(
+                'POST',
+                '/store-api/account/recovery-password-confirm',
+                [
+                    'newPassword' => 'password123456',
+                    'newPasswordConfirm' => 'password123456',
+                ]
+            );
+
+        $response = $this->browser->getResponse();
+
+        static::assertSame(400, $response->getStatusCode());
+
+        $content = json_decode((string) $response->getContent(), true, 512, \JSON_THROW_ON_ERROR);
+        static::assertArrayHasKey('errors', $content);
+    }
+
     public function testSuccessReset(): void
     {
         $customerId = $this->createCustomer('shopware1234', 'foo-test@test.de');

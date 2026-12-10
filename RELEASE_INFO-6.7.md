@@ -24,6 +24,12 @@ Sanitized HTML may contain escaped `&lt;` and `&gt;` again, so don't decode it b
 
 ## Core
 
+### A password reset request without a hash is rejected as invalid
+
+`/store-api/account/recovery-password-confirm` without a `hash` parameter ended in a server error, because the value was passed to a string-typed check.
+The hash is validated now and the request is answered with a 400.
+No adaptation is needed.
+
 ### Guest customers get their own HTTP cache hash
 
 With `CACHE_REWORK`, guest customers and registered customers of the same customer group shared one `sw-cache-hash`, so cached ESI fragments such as the account menu could show the wrong session state.
