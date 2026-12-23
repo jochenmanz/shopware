@@ -869,6 +869,20 @@ From 6.8, the `event_dispatcher` service is no longer a `TraceableEventDispatche
 If your tests use it as one, for example to call `getCalledListeners()`, get the `debug.event_dispatcher` service instead.
 This already works in 6.7.
 
+### The database rejects deleting rules and property options in use
+
+A direct SQL delete of a `rule` that a promotion uses, or of a `property_group_option` that a variant uses, now fails with foreign key error 1451.
+Before, the database silently removed the rule from the promotion or the option from the variant.
+If your code deletes these rows with SQL, remove the references first.
+
+Deleting a property group now fails with the same error if a variant uses one of its options and the option has no configurator setting.
+The Admin API responds with HTTP 500.
+Before, the variant silently lost the option.
+Remove the option from the variants before you delete its group.
+
+If rules were deleted on 6.7.12.0 to 6.7.16.2, review your promotions.
+A promotion may have lost a deleted rule and may now apply to more customers or carts than intended.
+
 ## API
 
 ### App template priority requires a value when set explicitly

@@ -3,6 +3,7 @@
 namespace Shopware\Tests\Integration\Core\Framework\DataAbstractionLayer\Dbal;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use PHPUnit\Framework\TestCase;
 use Shopware\Core\Checkout\Cart\Price\Struct\CalculatedPrice;
 use Shopware\Core\Checkout\Cart\Price\Struct\CartPrice;
@@ -22,6 +23,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\Dbal\EntityForeignKeyResolver;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Pricing\CashRoundingConfig;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
 use Shopware\Core\Framework\Log\Package;
 use Shopware\Core\Framework\Test\DataAbstractionLayer\Field\DataAbstractionLayerFieldTestBehaviour;
 use Shopware\Core\Framework\Test\TestCaseBase\IntegrationTestBehaviour;
@@ -273,6 +275,41 @@ class EntityForeignKeyResolverTest extends TestCase
         static::expectExceptionObject(DataAbstractionLayerException::restrictDeleteViolations($optionDefinition, $restrictions));
 
         static::getContainer()->get('property_group_option.repository')->delete([['id' => $ids->get('red')]], $context);
+    }
+
+    public function testPropertyGroupWithAnOptionUsedByAVariantCannotBeDeleted(): void
+    {
+        $ids = new IdsCollection();
+        $context = Context::createDefaultContext();
+
+        $product = (new ProductBuilder($ids, 'parent'))
+            ->price(100)
+            ->variant((new ProductBuilder($ids, 'variant'))->option('red', 'colour')->build())
+            ->build();
+        static::getContainer()->get('product.repository')->create([$product], $context);
+
+        static::assertSame(
+            0,
+            static::getContainer()->get('product_configurator_setting.repository')
+                ->searchIds((new Criteria())->addFilter(new EqualsFilter('optionId', $ids->get('red'))), $context)
+                ->getTotal(),
+            'The foreign key of a configurator setting would block the delete as well'
+        );
+
+        try {
+            static::getContainer()->get('property_group.repository')->delete([['id' => $ids->get('colour')]], $context);
+            static::fail('The property group was deleted although a variant uses one of its options');
+        } catch (ForeignKeyConstraintViolationException $e) {
+            static::assertStringContainsString('fk.product_option.property_group_option_id', $e->getMessage());
+        }
+
+        static::assertSame(
+            [$ids->getBytes('red')],
+            static::getContainer()->get(Connection::class)->fetchFirstColumn(
+                'SELECT `property_group_option_id` FROM `product_option` WHERE `product_id` = :id',
+                ['id' => $ids->getBytes('variant')]
+            )
+        );
     }
 
     public function testItAllowsDeletionWithSelfReferencingEntity(): void
